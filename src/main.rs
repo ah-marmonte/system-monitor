@@ -1,4 +1,3 @@
-use chrono::Local;
 use clap::{Parser, Subcommand};
 use colored::*;
 use crossterm::{
@@ -352,7 +351,7 @@ mod robustness_tests;
 
 fn log_alert(message: &str, config: &Config) {
     if config.general.log_alerts {
-        let timestamp = Local::now().format("%Y-%m-%d %H:%M:%S");
+        let timestamp = jiff::Zoned::now().strftime("%Y-%m-%d %H:%M:%S");
         let log_entry = format!("[{}] ALERT: {}\n", timestamp, sanitize(message));
 
         if let Err(e) = append_to_log(Path::new(&config.general.log_file), &log_entry) {
@@ -387,7 +386,7 @@ macro_rules! out {
 }
 
 fn display_system_info(sys: &System, disks: &Disks, config: &Config) {
-    let timestamp = Local::now().format("%Y-%m-%d %H:%M:%S");
+    let timestamp = jiff::Zoned::now().strftime("%Y-%m-%d %H:%M:%S");
 
     if config.quiet {
         // Quiet mode: no screen, only the alert lines (see log_alert).
