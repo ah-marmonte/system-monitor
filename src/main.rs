@@ -213,7 +213,12 @@ fn write_sample_config(path: &Path, force: bool) -> std::io::Result<()> {
         options.create_new(true);
     }
     private_file_options(&mut options);
-    options.open(path)?.write_all(toml_config.as_bytes())
+    let mut file = options.open(path)?;
+    // The mode in private_file_options only applies when the file is
+    // created, so an overwrite with --force would keep an old 0644 file's
+    // mode. Set it explicitly.
+    restrict_to_owner(&file)?;
+    file.write_all(toml_config.as_bytes())
 }
 
 fn generate_config(path: &Path, force: bool) {
@@ -243,6 +248,17 @@ fn private_file_options(options: &mut fs::OpenOptions) {
 
 #[cfg(not(unix))]
 fn private_file_options(_options: &mut fs::OpenOptions) {}
+
+#[cfg(unix)]
+fn restrict_to_owner(file: &fs::File) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    file.set_permissions(fs::Permissions::from_mode(0o600))
+}
+
+#[cfg(not(unix))]
+fn restrict_to_owner(_file: &fs::File) -> std::io::Result<()> {
+    Ok(())
+}
 
 fn append_to_log(path: &Path, entry: &str) -> std::io::Result<()> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {

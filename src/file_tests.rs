@@ -76,3 +76,16 @@ fn generate_config_does_not_follow_a_symlink() {
     assert_eq!(fs::read_to_string(&target).unwrap(), "original");
     fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn generate_config_force_makes_an_existing_file_owner_only() {
+    let dir = temp_dir("force-mode");
+    let path = dir.join("config.toml");
+    fs::write(&path, "old").unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+
+    write_sample_config(&path, true).unwrap();
+    let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600);
+    fs::remove_dir_all(&dir).unwrap();
+}
