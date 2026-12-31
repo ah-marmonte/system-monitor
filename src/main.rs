@@ -427,10 +427,10 @@ fn display_system_info(sys: &System, disks: &Disks, config: &Config) {
     // System Information - ALWAYS SHOW
     println!("\n{}", "SYSTEM INFORMATION".cyan().bold());
     if let Some(name) = System::name() {
-        println!("OS:         {}", name);
+        println!("OS:         {}", sanitize(&name));
     }
     if let Some(hostname) = System::host_name() {
-        println!("Hostname:   {}", hostname);
+        println!("Hostname:   {}", sanitize(&hostname));
     }
 
     let uptime = System::uptime();

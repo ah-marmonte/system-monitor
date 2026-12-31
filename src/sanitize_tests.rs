@@ -23,3 +23,10 @@ fn sanitize_removes_bidi_controls() {
 fn sanitize_keeps_ordinary_text() {
     assert_eq!(sanitize("/Volumes/Data disk é"), "/Volumes/Data disk é");
 }
+
+#[test]
+fn sanitize_cleans_os_name_and_hostname() {
+    // On macOS the hostname can come from the network (DHCP or mDNS).
+    let hostname = "host\x1b]0;owned\x07.local";
+    assert_eq!(sanitize(hostname), "host?]0;owned?.local");
+}
