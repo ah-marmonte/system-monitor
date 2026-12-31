@@ -147,6 +147,32 @@ fn generate_config(path: &str) {
     println!("Generated config file at {}", path);
 }
 
+/// Replaces control characters (including ESC, CR and LF) and Unicode
+/// bidirectional controls with `?`, so text that comes from the system
+/// (process names, mount points) can't inject terminal escape sequences
+/// or fake log lines.
+fn sanitize(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if c.is_control() || is_bidi_control(c) {
+                '?'
+            } else {
+                c
+            }
+        })
+        .collect()
+}
+
+fn is_bidi_control(c: char) -> bool {
+    matches!(
+        c,
+        '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'
+    )
+}
+
+#[cfg(test)]
+mod sanitize_tests;
+
 fn get_usage_color(
     usage: f32,
     warning_threshold: f32,
@@ -180,6 +206,12 @@ fn create_progress_bar(usage: f32, warning: f32, critical: f32, use_colors: bool
     format!("[{}] {:>6.1}%", bar.color(color), usage)
 }
 
+/// The line --quiet prints for an alert, cleaned like every other
+/// system-supplied text.
+fn quiet_alert_line(message: &str) -> String {
+    format!("ALERT: {}", sanitize(message))
+}
+
 fn log_alert(message: &str, config: &Config) {
     if config.general.log_alerts {
         let timestamp = Local::now().format("%Y-%m-%d %H:%M:%S");
@@ -196,7 +228,7 @@ fn log_alert(message: &str, config: &Config) {
     }
 
     if config.quiet {
-        println!("ALERT: {}", message);
+        println!("{}", quiet_alert_line(message));
     }
 
     warn!("{}", message);

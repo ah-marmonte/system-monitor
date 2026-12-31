@@ -20,3 +20,10 @@ fn quiet_is_not_written_to_the_config_file() {
     let parsed: Config = toml::from_str(&text).unwrap();
     assert!(!parsed.quiet);
 }
+
+#[test]
+fn quiet_alert_line_strips_control_characters() {
+    let line = quiet_alert_line("Disk /mnt/x\x1b[2J\x1b]0;owned\x07 is high");
+    assert!(!line.chars().any(|c| c.is_control()));
+    assert_eq!(line, "ALERT: Disk /mnt/x?[2J?]0;owned? is high");
+}
